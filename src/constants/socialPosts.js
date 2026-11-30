@@ -139,9 +139,10 @@ export const CLIENT_COPY_MAX = 3000;
 // cualquier otro le pide que le escriba a la responsable (SOCIAL_MEDIA_OWNER).
 export const CLIENT_EDITABLE_STATUS = 'en_proceso';
 // Anticipación mínima de un pedido: días corridos entre hoy y la fecha de
-// publicación (2 = hoy y mañana bloqueados, pasado mañana ya se puede).
-// La base exige lo mismo (migration 0081).
-export const CLIENT_REQUEST_LEAD_DAYS = 2;
+// publicación (3 = hoy y los dos días siguientes bloqueados; recién se
+// habilita el cuarto: pedido el lunes 30/11 → desde el jueves 3/12).
+// La base exige lo mismo (migration 0082).
+export const CLIENT_REQUEST_LEAD_DAYS = 3;
 export const CLIENT_POST_TYPE_BY_ID = CLIENT_POST_TYPES.reduce((acc, t) => { acc[t.id] = t; return acc; }, {});
 // Archivos del pedido: bucket público de Supabase Storage (carpeta = token de la cuenta)
 export const SOCIAL_MEDIA_BUCKET = 'social-requests';

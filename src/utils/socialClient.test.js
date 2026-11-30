@@ -40,7 +40,7 @@ describe('clientRequestMissing', () => {
     expect(clientRequestMissing({}, '2026-11-24')).toEqual(['nombre y apellido', 'red social', 'tipo de posteo', 'fecha de publicación', 'copy']);
   });
   it('fecha pasada', () => {
-    expect(clientRequestMissing({ ...OK, publishDate: '2026-11-20' }, '2026-11-24')).toEqual(['una fecha de publicación desde el 24/11/2026 (2 días de anticipación)']);
+    expect(clientRequestMissing({ ...OK, publishDate: '2026-11-20' }, '2026-11-24')).toEqual(['una fecha de publicación desde el 24/11/2026 (3 días de anticipación)']);
     expect(clientRequestMissing({ ...OK, publishDate: '2026-11-24' }, '2026-11-24')).toEqual([]);
   });
 });
@@ -127,15 +127,15 @@ describe('edición del pedido por el cliente', () => {
   });
 });
 
-describe('2 días de anticipación', () => {
-  it('hoy y mañana bloqueados: la primera fecha es pasado mañana', () => {
-    expect(earliestClientPublishDate('2026-11-30')).toBe('2026-12-02');
-    expect(earliestClientPublishDate('2026-12-31')).toBe('2027-01-02');
+describe('3 días de anticipación', () => {
+  it('hoy y los dos días siguientes bloqueados: la primera fecha es el cuarto día', () => {
+    expect(earliestClientPublishDate('2026-11-30')).toBe('2026-12-03');
+    expect(earliestClientPublishDate('2026-12-31')).toBe('2027-01-03');
     expect(earliestClientPublishDate('')).toBe('');
   });
   it('el formulario pide una fecha desde la primera posible', () => {
     const min = earliestClientPublishDate('2026-11-30');
-    expect(clientRequestMissing({ ...OK, publishDate: '2026-12-01' }, min)).toEqual(['una fecha de publicación desde el 02/12/2026 (2 días de anticipación)']);
-    expect(clientRequestMissing({ ...OK, publishDate: '2026-12-02' }, min)).toEqual([]);
+    expect(clientRequestMissing({ ...OK, publishDate: '2026-12-02' }, min)).toEqual(['una fecha de publicación desde el 03/12/2026 (3 días de anticipación)']);
+    expect(clientRequestMissing({ ...OK, publishDate: '2026-12-03' }, min)).toEqual([]);
   });
 });

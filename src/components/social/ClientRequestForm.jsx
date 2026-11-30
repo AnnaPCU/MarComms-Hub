@@ -70,7 +70,7 @@ export default function ClientRequestForm({ token, texts, c, todayIso, onSubmitt
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const data = { ...form, requestedBy: name };
-  // Primera fecha que se puede pedir: hoy + CLIENT_REQUEST_LEAD_DAYS (hoy y mañana bloqueados).
+  // Primera fecha que se puede pedir: hoy + CLIENT_REQUEST_LEAD_DAYS (hoy y los dos días siguientes bloqueados).
   // Al editar, la fecha que ya tenía se puede dejar aunque esté dentro de ese plazo (la base hace lo mismo).
   const minDate = earliestClientPublishDate(todayIso);
   const keepsOldDate = editing && form.publishDate === editing.publishDate;
