@@ -193,11 +193,12 @@ export const parseTime = (text) => {
 };
 
 // Qué falta para poder dejar un posteo en «Programado».
-// data: { publishDate, publishTime, scheduledOn } → ['plataforma', 'fecha', 'hora']
+// data: { publishDate, scheduledOn } → ['dónde se programó', 'fecha de publicación']
+// Desde nov 2026 la hora ya no se pide (a pedido de Delfi); la que tenían
+// los posteos viejos queda guardada y se sigue mostrando en la tarjeta.
 export const scheduleMissing = (data = {}) => [
   !data.scheduledOn && 'dónde se programó',
   !data.publishDate && 'fecha de publicación',
-  !parseTime(data.publishTime) && 'hora',
 ].filter(Boolean);
 
 // "05/11 · 18:30 · LinkedIn" (lo que haya cargado)

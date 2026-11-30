@@ -3,8 +3,8 @@
 // ════════════════════════════════════════════════════════════════════
 // Aparece al cambiar el estado con el punto de color del posteo (o al
 // cargar uno nuevo con «Programado» desde el + de la celda): pide dónde se
-// programó, la fecha y la hora de publicación. Sin los tres no se puede
-// confirmar; «Cancelar» deja el posteo como estaba.
+// programó y la fecha de publicación (la hora se sacó en nov 2026). Sin los
+// dos no se puede confirmar; «Cancelar» deja el posteo como estaba.
 //
 // Props: title (del posteo), account, initial ({ scheduledOn, publishDate,
 //   publishTime }), onConfirm(data) (async), onClose()

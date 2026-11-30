@@ -3,8 +3,9 @@
 // ════════════════════════════════════════════════════════════════════
 // Campos: título, estado (4 chips), temática, posteo del mes (1..n), fecha de publicación, link, notas.
 // Con estado «Programado» (oct 2026) se piden, obligatorios, dónde se
-// programó (HubSpot / LinkedIn), la fecha y la hora de publicación
-// (ScheduleFields); sin eso no se puede guardar. Fechas en dd/mm/aaaa.
+// programó (HubSpot / LinkedIn) y la fecha de publicación (ScheduleFields;
+// la hora se sacó en nov 2026); sin eso no se puede guardar. Fechas en
+// dd/mm/aaaa.
 //
 // Props:
 //   post             — posteo existente o null (nuevo)
@@ -14,7 +15,10 @@
 //   onSave(data), onDelete() | null, onClose()
 //
 // Si el posteo es un pedido del cliente (link de la cuenta, migration
-// 0055), arriba se ve lo que cargó (ClientRequestInfo, solo lectura).
+// 0055), el modal se agranda (nov 2026, a pedido de Delfi): a la izquierda
+// lo que cargó el cliente en grande (ClientRequestInfo `large`: copy a
+// lectura cómoda y miniaturas de los archivos) y a la derecha los campos
+// del posteo. En pantallas angostas va uno arriba del otro.
 // ════════════════════════════════════════════════════════════════════
 
 import React, { useState } from 'react';
@@ -51,6 +55,7 @@ export default function PostEditor({ post, account, weeks, defaultWeekStart, onS
   const canSave = form.title.trim().length > 0 && !!form.weekStart && !saving;
   const scheduled = form.status === SCHEDULED_STATUS;
   const missing = scheduled ? scheduleMissing(form) : [];
+  const fromClient = isClientRequest(post); // pedido desde el link: modal grande con el pedido a la izquierda
 
   const submit = async () => {
     if (!canSave) return;
@@ -83,7 +88,7 @@ export default function PostEditor({ post, account, weeks, defaultWeekStart, onS
   return (
     <ModalPortal>
       <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[85] flex items-center justify-center p-4" onClick={onClose}>
-        <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <div className={`bg-white w-full ${fromClient ? 'max-w-6xl' : 'max-w-lg'} rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col`} onClick={(e) => e.stopPropagation()}>
           <div className="px-5 py-4 border-b border-slate-100 bg-pink-50 flex items-start justify-between gap-3">
             <div>
               <p className="text-[10px] font-black uppercase tracking-widest text-pink-600">{account?.group} · {account?.name}</p>
@@ -92,8 +97,13 @@ export default function PostEditor({ post, account, weeks, defaultWeekStart, onS
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-white hover:bg-slate-100 flex items-center justify-center shrink-0" title="Cerrar"><X className="w-4 h-4 text-slate-600" /></button>
           </div>
 
-          <div className="p-5 space-y-4 overflow-y-auto">
-            {isClientRequest(post) && <ClientRequestInfo post={post} />}
+          <div className={fromClient ? 'overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:flex-1 lg:min-h-0' : 'contents'}>
+          {fromClient && (
+            <div className="p-5 lg:overflow-y-auto lg:border-r border-slate-100 bg-sky-50/30">
+              <ClientRequestInfo post={post} large />
+            </div>
+          )}
+          <div className={`p-5 space-y-4 ${fromClient ? 'lg:overflow-y-auto' : 'overflow-y-auto'}`}>
             <div className="space-y-1">
               <label className={labelCls}>Título / tema del posteo</label>
               <input
@@ -169,6 +179,7 @@ export default function PostEditor({ post, account, weeks, defaultWeekStart, onS
               <label className={labelCls}>Notas (opcional)</label>
               <textarea rows={2} value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Referencias, pedidos del cliente, cambios…" className={inputCls + ' resize-none'} />
             </div>
+          </div>
           </div>
 
           <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center gap-2">

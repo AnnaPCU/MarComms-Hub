@@ -85,7 +85,7 @@ export default function PostsSheet({
   }, [activeAccounts, monthPosts, weeks]);
 
   // El punto de color pasa al estado siguiente; a «Programado» solo con
-  // plataforma, fecha y hora (ScheduleModal)
+  // plataforma y fecha (ScheduleModal; la hora se sacó en nov 2026)
   const rotateStatus = (post) => {
     if (!updatePost) return;
     const next = nextPostStatus(post.status);
@@ -313,7 +313,7 @@ export default function PostsSheet({
           <span key={s.id} className="flex items-center gap-1.5"><span className={`w-2.5 h-2.5 rounded-full ${s.dot}`} />{s.label}</span>
         ))}
         <span className="text-slate-300">·</span>
-        <span>Clic en el punto del posteo para pasar al siguiente estado (a Programado pide dónde, fecha y hora). Clic en el título para editarlo. El + carga directo en la celda.</span>
+        <span>Clic en el punto del posteo para pasar al siguiente estado (a Programado pide dónde y la fecha). Clic en el título para editarlo. El + carga directo en la celda.</span>
         <span className="text-slate-300">·</span>
         <span className="flex items-center gap-1.5">Conteo: <span className={`px-1.5 rounded border ${COUNTER_TONES.complete}`}>cumplió</span> <span className={`px-1.5 rounded border ${COUNTER_TONES.partial}`}>falta</span> <span className={`px-1.5 rounded border ${COUNTER_TONES.over}`}>se pasó</span></span>
       </div>

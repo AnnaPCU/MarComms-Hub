@@ -168,9 +168,10 @@ describe('programación de posteos', () => {
     expect(parseTime('')).toBeNull();
   });
   it('qué falta para programar y cómo se ve', () => {
-    expect(scheduleMissing({})).toEqual(['dónde se programó', 'fecha de publicación', 'hora']);
-    expect(scheduleMissing({ scheduledOn: 'linkedin', publishDate: '2026-11-05', publishTime: '18:30' })).toEqual([]);
-    expect(scheduleMissing({ scheduledOn: 'hubspot', publishDate: '2026-11-05', publishTime: '25:00' })).toEqual(['hora']);
+    expect(scheduleMissing({})).toEqual(['dónde se programó', 'fecha de publicación']);
+    expect(scheduleMissing({ scheduledOn: 'linkedin', publishDate: '2026-11-05' })).toEqual([]);
+    // la hora ya no se pide (nov 2026)
+    expect(scheduleMissing({ scheduledOn: 'hubspot', publishDate: '2026-11-05', publishTime: '' })).toEqual([]);
     expect(scheduleLabel({ publishDate: '2026-11-05', publishTime: '18:30:00', scheduledOn: 'linkedin' }, { linkedin: { label: 'LinkedIn' } })).toBe('05/11 · 18:30 · LinkedIn');
     expect(scheduleLabel({ publishDate: '2026-11-05' })).toBe('05/11');
   });
