@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   socialAccountBrand, clientRequestTitle, clientRequestMissing, mediaProblems, safeFileName, mediaPath,
   clientRequestPayload, clientRequestsToNotice,
-  copyLength, copyTooLong, canClientEdit, clientRequestForm, clientEditTitle, clientEditsToNotice,
+  copyLength, copyTooLong, earliestClientPublishDate, canClientEdit, clientRequestForm, clientEditTitle, clientEditsToNotice,
 } from './socialClient';
 
 const OK = { requestedBy: 'Ana Pérez', networks: ['linkedin'], postType: 'webinar', publishDate: '2026-12-03', copy: 'Hola' };
@@ -40,7 +40,7 @@ describe('clientRequestMissing', () => {
     expect(clientRequestMissing({}, '2026-11-24')).toEqual(['nombre y apellido', 'red social', 'tipo de posteo', 'fecha de publicación', 'copy']);
   });
   it('fecha pasada', () => {
-    expect(clientRequestMissing({ ...OK, publishDate: '2026-11-20' }, '2026-11-24')).toEqual(['una fecha de publicación de hoy en adelante']);
+    expect(clientRequestMissing({ ...OK, publishDate: '2026-11-20' }, '2026-11-24')).toEqual(['una fecha de publicación desde el 24/11/2026 (2 días de anticipación)']);
     expect(clientRequestMissing({ ...OK, publishDate: '2026-11-24' }, '2026-11-24')).toEqual([]);
   });
 });
@@ -124,5 +124,18 @@ describe('edición del pedido por el cliente', () => {
       { ...pedido, id: 'p3', clientEditedAt: '2026-10-01T10:00:00Z' },
     ];
     expect(clientEditsToNotice(posts, now).map((p) => p.id)).toEqual(['p1']);
+  });
+});
+
+describe('2 días de anticipación', () => {
+  it('hoy y mañana bloqueados: la primera fecha es pasado mañana', () => {
+    expect(earliestClientPublishDate('2026-11-30')).toBe('2026-12-02');
+    expect(earliestClientPublishDate('2026-12-31')).toBe('2027-01-02');
+    expect(earliestClientPublishDate('')).toBe('');
+  });
+  it('el formulario pide una fecha desde la primera posible', () => {
+    const min = earliestClientPublishDate('2026-11-30');
+    expect(clientRequestMissing({ ...OK, publishDate: '2026-12-01' }, min)).toEqual(['una fecha de publicación desde el 02/12/2026 (2 días de anticipación)']);
+    expect(clientRequestMissing({ ...OK, publishDate: '2026-12-02' }, min)).toEqual([]);
   });
 });

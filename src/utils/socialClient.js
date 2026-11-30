@@ -3,7 +3,9 @@
 // ════════════════════════════════════════════════════════════════════
 //   socialAccountBrand(group)  — marca de la cuenta para el link
 //   clientRequestTitle(form)   — título del posteo que crea el pedido
-//   clientRequestMissing(form, todayIso) — qué falta para enviar
+//   earliestClientPublishDate(todayIso) — primera fecha que se puede pedir
+//   clientRequestMissing(form, minIso) — qué falta para enviar (minIso = la
+//     primera fecha permitida; vacío = no se controla)
 //   mediaProblems(files)       — archivos que no se pueden subir
 //   mediaPath(token, file, id) — dónde se guarda cada archivo
 //   clientRequestPayload(form, media) — lo que recibe la RPC
@@ -18,8 +20,9 @@
 
 import {
   CLIENT_POST_TYPE_BY_ID, CLIENT_REQUEST_SOURCE, CLIENT_MEDIA_MAX_FILES, CLIENT_MEDIA_MAX_MB,
-  CLIENT_REQUEST_NOTICE_DAYS, CLIENT_COPY_MAX, CLIENT_EDITABLE_STATUS,
+  CLIENT_REQUEST_NOTICE_DAYS, CLIENT_COPY_MAX, CLIENT_EDITABLE_STATUS, CLIENT_REQUEST_LEAD_DAYS,
 } from '@/constants/socialPosts';
+import { addDays, formatDmy } from '@/utils/date';
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
 const clean = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
@@ -41,14 +44,17 @@ export const clientRequestTitle = ({ postType, copy } = {}) => {
   return `${type} · ${short}`;
 };
 
+// Primera fecha de publicación que se puede pedir (hoy + CLIENT_REQUEST_LEAD_DAYS)
+export const earliestClientPublishDate = (todayIso) => (todayIso ? addDays(todayIso, CLIENT_REQUEST_LEAD_DAYS) : '');
+
 // Campos obligatorios que faltan (en el orden del formulario)
-export const clientRequestMissing = (form = {}, todayIso = '') => {
+export const clientRequestMissing = (form = {}, minIso = '') => {
   const out = [];
   if (!clean(form.requestedBy)) out.push('nombre y apellido');
   if (!(form.networks || []).length) out.push('red social');
   if (!CLIENT_POST_TYPE_BY_ID[form.postType]) out.push('tipo de posteo');
   if (!ISO_RE.test(form.publishDate || '')) out.push('fecha de publicación');
-  else if (todayIso && form.publishDate < todayIso) out.push('una fecha de publicación de hoy en adelante');
+  else if (minIso && form.publishDate < minIso) out.push(`una fecha de publicación desde el ${formatDmy(minIso)} (${CLIENT_REQUEST_LEAD_DAYS} días de anticipación)`);
   if (!String(form.copy || '').trim()) out.push('copy');
   return out;
 };

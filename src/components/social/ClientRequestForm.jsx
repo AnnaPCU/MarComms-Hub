@@ -22,17 +22,19 @@
 // (para no cortar el texto sin avisar), pero se marca en rojo y no se envía.
 //
 // Props: token, texts (socialClientTexts), c (colores de la marca),
-//   todayIso, onSubmitted() — relee el calendario, editing (pedido a
+//   todayIso (la primera fecha posible es hoy + CLIENT_REQUEST_LEAD_DAYS),
+//   onSubmitted() — relee el calendario, editing (pedido a
 //   editar), onCancel() y onDone() — salir de la edición
 // ════════════════════════════════════════════════════════════════════
 
 import React, { useRef, useState } from 'react';
 import { CheckCircle2, Paperclip, Trash2 } from 'lucide-react';
-import DateFieldEs from '@/components/shared/DateFieldEs';
+import ClientDateField from './ClientDateField';
 import { useStoredPref } from '@/hooks/useStoredPref';
-import { SOCIAL_NETWORKS, CLIENT_POST_TYPES, CLIENT_MEDIA_MAX_FILES, CLIENT_MEDIA_MAX_MB, CLIENT_COPY_MAX } from '@/constants/socialPosts';
+import { SOCIAL_NETWORKS, CLIENT_POST_TYPES, CLIENT_MEDIA_MAX_FILES, CLIENT_MEDIA_MAX_MB, CLIENT_COPY_MAX, CLIENT_REQUEST_LEAD_DAYS } from '@/constants/socialPosts';
 import { WORLD_DAY_THEMES } from '@/constants/worldDays';
-import { clientRequestMissing, clientRequestPayload, mediaPath, mediaProblems, copyLength, clientRequestForm, clientEditTitle } from '@/utils/socialClient';
+import { earliestClientPublishDate, clientRequestMissing, clientRequestPayload, mediaPath, mediaProblems, copyLength, clientRequestForm, clientEditTitle } from '@/utils/socialClient';
+import { formatDmy } from '@/utils/date';
 import { submitClientRequest, updateClientRequest, uploadClientMedia } from '@/services/socialPostsService';
 
 const inputCls = 'w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none focus:ring-2 focus:ring-slate-300';
@@ -43,10 +45,10 @@ const fmtNum = (n) => n.toLocaleString('es-AR');
 const newId = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 const sizeLabel = (bytes) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 // Mensajes de la base → texto para el cliente
-const friendlyError = (e) => {
+const friendlyError = (e, minIso) => {
   const msg = String(e?.message || '');
   if (/copy demasiado largo/.test(msg)) return `El copy supera los ${fmtNum(CLIENT_COPY_MAX)} caracteres permitidos en redes sociales.`;
-  if (/ya pasó/.test(msg)) return 'La fecha de publicación tiene que ser de hoy en adelante.';
+  if (/ya pasó|anticipación/.test(msg)) return `La fecha de publicación tiene que ser desde el ${formatDmy(minIso)}: los pedidos van con ${CLIENT_REQUEST_LEAD_DAYS} días de anticipación.`;
   if (/link inválido/.test(msg)) return 'Este link ya no está activo. Es necesario pedir el link actualizado.';
   if (/mime|type/i.test(msg)) return 'Alguno de los archivos no es una imagen o un video.';
   if (/size|large|exceed/i.test(msg)) return `Alguno de los archivos pesa más de ${CLIENT_MEDIA_MAX_MB} MB.`;
@@ -68,9 +70,12 @@ export default function ClientRequestForm({ token, texts, c, todayIso, onSubmitt
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const data = { ...form, requestedBy: name };
-  // Al editar, la fecha que ya tenía se puede dejar aunque haya pasado (la base hace lo mismo)
+  // Primera fecha que se puede pedir: hoy + CLIENT_REQUEST_LEAD_DAYS (hoy y mañana bloqueados).
+  // Al editar, la fecha que ya tenía se puede dejar aunque esté dentro de ese plazo (la base hace lo mismo).
+  const minDate = earliestClientPublishDate(todayIso);
   const keepsOldDate = editing && form.publishDate === editing.publishDate;
-  const missing = clientRequestMissing(data, keepsOldDate ? '' : todayIso);
+  const missing = clientRequestMissing(data, keepsOldDate ? '' : minDate);
+  const dateTooSoon = !!form.publishDate && !keepsOldDate && form.publishDate < minDate;
   const fileIssues = mediaProblems(files);
   if (kept.length + files.length > CLIENT_MEDIA_MAX_FILES && !fileIssues.length) fileIssues.push(`Se pueden adjuntar hasta ${CLIENT_MEDIA_MAX_FILES} archivos.`);
   const copyLen = copyLength(form.copy);
@@ -109,7 +114,7 @@ export default function ClientRequestForm({ token, texts, c, todayIso, onSubmitt
       if (/pedido no editable/.test(String(e?.message || ''))) {
         setLocked(true);
         onSubmitted?.();
-      } else setError(friendlyError(e));
+      } else setError(friendlyError(e, minDate));
     } finally {
       setBusy('');
     }
@@ -184,7 +189,7 @@ export default function ClientRequestForm({ token, texts, c, todayIso, onSubmitt
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
           <label className={labelCls} style={{ color: c.label }} htmlFor="req-date">Fecha de publicación</label>
-          <DateFieldEs id="req-date" value={form.publishDate} onChange={(v) => set('publishDate', v)} ariaLabel="Fecha de publicación" className={`!py-1 bg-slate-50 ${err(!form.publishDate || (!keepsOldDate && form.publishDate < todayIso))}`} />
+          <ClientDateField id="req-date" value={form.publishDate} min={minDate} onChange={(v) => set('publishDate', v)} ariaLabel="Fecha de publicación" className={`!py-1 bg-slate-50 ${dateTooSoon ? 'border-red-300 bg-red-50/40' : err(!form.publishDate)}`} />
         </div>
         <div className="space-y-1">
           <label className={labelCls} style={{ color: c.label }} htmlFor="req-theme">Temática</label>
@@ -194,6 +199,9 @@ export default function ClientRequestForm({ token, texts, c, todayIso, onSubmitt
           </select>
         </div>
       </div>
+      {dateTooSoon
+        ? <p role="alert" className="text-[11px] font-bold text-red-600 -mt-2">Los pedidos van con {CLIENT_REQUEST_LEAD_DAYS} días de anticipación: la primera fecha posible es el {formatDmy(minDate)}.</p>
+        : <p className="text-[10px] opacity-70 -mt-2">Con {CLIENT_REQUEST_LEAD_DAYS} días de anticipación: desde el {formatDmy(minDate)}.{keepsOldDate && form.publishDate < minDate ? ' La fecha que ya tenía el pedido se puede dejar.' : ''}</p>}
 
       <div className="space-y-1">
         <label className={labelCls} style={{ color: c.label }} htmlFor="req-copy">Copy</label>
