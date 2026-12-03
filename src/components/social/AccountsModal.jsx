@@ -5,18 +5,23 @@
 // semi active / sin plan), desactivar y agregar cuentas. Columna «Link»:
 // copiar / abrir el link del cliente de cada cuenta (/?social=<token>,
 // calendario + pedido de posteo; una cuenta desactivada no lo abre).
+// Columna «Reportes» (dic 2026, migration 0083): cuántos links a reportes
+// tiene la cuenta; al cliquearla se despliega AccountReportsEditor para
+// cargar o cambiar el de la cuenta y el general de su grupo.
 //
 // Props:
 //   accounts, usingFallback
 //   onCreate(obj), onUpdate(id, patch), onRemove(id), onClose()
 // ════════════════════════════════════════════════════════════════════
 
-import React, { useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import React, { Fragment, useState } from 'react';
+import { BarChart3, Plus, Trash2, X } from 'lucide-react';
 import ModalPortal from '@/components/shared/ModalPortal';
 import { useConfirm } from '@/hooks/useConfirm';
 import { ACCOUNT_GROUPS, ACCOUNT_PLANS } from '@/constants/socialPosts';
 import AccountLinkButtons from './AccountLinkButtons';
+import AccountReportsEditor from './AccountReportsEditor';
+import { accountReports } from '@/utils/socialClient';
 
 const sel = 'bg-white border border-slate-200 px-2 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-pink-300';
 
@@ -24,6 +29,7 @@ export default function AccountsModal({ accounts, usingFallback, onCreate, onUpd
   const confirm = useConfirm();
   const [draft, setDraft] = useState({ name: '', group: ACCOUNT_GROUPS[0], plan: 'active' });
   const [busy, setBusy] = useState(false);
+  const [openReports, setOpenReports] = useState(null); // id de la cuenta con los reportes desplegados
 
   const list = [...(accounts || [])].sort((a, b) => {
     const ga = ACCOUNT_GROUPS.indexOf(a.group), gb = ACCOUNT_GROUPS.indexOf(b.group);
@@ -57,7 +63,7 @@ export default function AccountsModal({ accounts, usingFallback, onCreate, onUpd
   return (
     <ModalPortal>
       <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[85] flex items-center justify-center p-4" onClick={onClose}>
-        <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <div className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
           <div className="px-5 py-4 border-b border-slate-100 bg-pink-50 flex items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-black text-slate-900">Cuentas y planes</h2>
@@ -81,12 +87,17 @@ export default function AccountsModal({ accounts, usingFallback, onCreate, onUpd
                   <th className="text-left px-2 py-2">Plan</th>
                   <th className="text-center px-2 py-2">Activa</th>
                   <th className="text-left px-2 py-2" title="Link del cliente: calendario de la cuenta + pedido de posteo">Link</th>
+                  <th className="text-left px-2 py-2" title="Links a los reportes que ve el cliente en su link">Reportes</th>
                   <th className="px-2 py-2" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {list.map((a) => (
-                  <tr key={a.id} className={a.active === false ? 'opacity-50' : ''}>
+                {list.map((a) => {
+                  const nReports = accountReports(a).length;
+                  const open = openReports === a.id;
+                  return (
+                  <Fragment key={a.id}>
+                  <tr className={a.active === false ? 'opacity-50' : ''}>
                     <td className="px-4 py-1.5">
                       <input
                         defaultValue={a.name}
@@ -112,11 +123,30 @@ export default function AccountsModal({ accounts, usingFallback, onCreate, onUpd
                     <td className="px-2 py-1.5 whitespace-nowrap">
                       {a.active !== false ? <AccountLinkButtons token={a.publicToken} /> : <span className="text-[10px] text-slate-300">—</span>}
                     </td>
+                    <td className="px-2 py-1.5 whitespace-nowrap">
+                      <button
+                        onClick={() => setOpenReports(open ? null : a.id)}
+                        disabled={usingFallback}
+                        className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider disabled:opacity-30 ${open ? 'bg-pink-600 text-white border-transparent' : nReports ? 'bg-white text-slate-700 border-slate-200 hover:bg-pink-50' : 'bg-white text-slate-400 border-dashed border-slate-300 hover:bg-pink-50'}`}
+                        title="Ver o cambiar los links a los reportes"
+                      >
+                        <BarChart3 className="w-3 h-3" /> {nReports || 'Sin'}
+                      </button>
+                    </td>
                     <td className="px-2 py-1.5 text-right">
                       <button onClick={() => remove(a)} disabled={usingFallback} className="text-slate-300 hover:text-red-500 disabled:opacity-30" title="Eliminar cuenta"><Trash2 className="w-3.5 h-3.5" /></button>
                     </td>
                   </tr>
-                ))}
+                  {open && (
+                    <tr>
+                      <td colSpan={7} className="px-4 pb-3">
+                        <AccountReportsEditor account={a} groupAccounts={list.filter((g) => g.group === a.group)} onUpdate={onUpdate} disabled={usingFallback} />
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>

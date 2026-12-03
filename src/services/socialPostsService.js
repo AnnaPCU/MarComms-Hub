@@ -34,6 +34,8 @@ export const accountFromRow = (row) => (row ? {
   sortOrder: row.sort_order ?? 0,
   active:    row.active !== false,
   publicToken: row.public_token || null,
+  reportUrl:      row.report_url || '',        // reporte de la cuenta (migration 0083)
+  groupReportUrl: row.group_report_url || '',  // reporte general de su grupo
   createdAt: row.created_at || null,
   updatedAt: row.updated_at || null,
 } : null);
@@ -46,6 +48,8 @@ export const accountToRow = (obj) => {
   if (obj.plan      !== undefined) row.plan = obj.plan || 'none';
   if (obj.sortOrder !== undefined) row.sort_order = obj.sortOrder;
   if (obj.active    !== undefined) row.active = !!obj.active;
+  if (obj.reportUrl !== undefined) row.report_url = obj.reportUrl || null;
+  if (obj.groupReportUrl !== undefined) row.group_report_url = obj.groupReportUrl || null;
   return row;
 };
 
@@ -166,7 +170,7 @@ export const getPublicSocialAccount = async (token) => {
     networks: p.networks || [],
     media: Array.isArray(p.media) ? p.media : [],
   }));
-  return { id: data.id, name: data.name || '', group: data.group || '', posts };
+  return { id: data.id, name: data.name || '', group: data.group || '', reportUrl: data.reportUrl || '', groupReportUrl: data.groupReportUrl || '', posts };
 };
 
 // Sube un archivo a la carpeta del token (la política del bucket lo exige)

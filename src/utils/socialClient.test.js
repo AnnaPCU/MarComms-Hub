@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   socialAccountBrand, clientRequestTitle, clientRequestMissing, mediaProblems, safeFileName, mediaPath,
   clientRequestPayload, clientRequestsToNotice,
-  copyLength, copyTooLong, earliestClientPublishDate, canClientEdit, clientRequestForm, clientEditTitle, clientEditsToNotice,
+  copyLength, copyTooLong, earliestClientPublishDate, isReportUrl, accountReports, canClientEdit, clientRequestForm, clientEditTitle, clientEditsToNotice,
 } from './socialClient';
 
 const OK = { requestedBy: 'Ana Pérez', networks: ['linkedin'], postType: 'webinar', publishDate: '2026-12-03', copy: 'Hola' };
@@ -137,5 +137,27 @@ describe('3 días de anticipación', () => {
     const min = earliestClientPublishDate('2026-11-30');
     expect(clientRequestMissing({ ...OK, publishDate: '2026-12-02' }, min)).toEqual(['una fecha de publicación desde el 03/12/2026 (3 días de anticipación)']);
     expect(clientRequestMissing({ ...OK, publishDate: '2026-12-03' }, min)).toEqual([]);
+  });
+});
+
+describe('reportes de la cuenta', () => {
+  const base = 'https://mar-comms-reports.vercel.app/s/';
+  it('solo links https completos', () => {
+    expect(isReportUrl(`${base}abc/`)).toBe(true);
+    expect(isReportUrl('http://mar-comms-reports.vercel.app/s/abc/')).toBe(false);
+    expect(isReportUrl('/s/abc/')).toBe(false);
+    expect(isReportUrl('')).toBe(false);
+  });
+  it('el de la cuenta primero y el general del grupo después', () => {
+    const acc = { name: 'Peru', group: 'CU Latinoamérica', reportUrl: `${base}pe/`, groupReportUrl: `${base}cul/` };
+    expect(accountReports(acc)).toEqual([
+      { kind: 'own', url: `${base}pe/`, name: 'Peru' },
+      { kind: 'group', url: `${base}cul/`, name: 'CU Latinoamérica' },
+    ]);
+  });
+  it('sin reporte propio muestra solo el general; repetido o inválido no se muestra', () => {
+    expect(accountReports({ name: 'Academy', group: 'PS Global', groupReportUrl: `${base}ps/` }).map((r) => r.kind)).toEqual(['group']);
+    expect(accountReports({ reportUrl: `${base}x/`, groupReportUrl: `${base}x/` })).toHaveLength(1);
+    expect(accountReports({ reportUrl: 'no es un link' })).toEqual([]);
   });
 });
