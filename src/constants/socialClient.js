@@ -29,9 +29,7 @@ const NEUTRAL = {
   saved: 'Cambios guardados. El calendario ya muestra el pedido actualizado.',
   back: 'Volver al calendario',
   locked: (status) => `Este pedido ${status ? `ya está «${status}»` : 'ya no está «En proceso»'} y no se puede modificar. Para pedir un cambio, escribile a ${SOCIAL_MEDIA_OWNER}.`,
-  reports: 'Reportes',
-  reportOwn: 'Ver reporte',
-  reportGroup: 'Reporte general',
+  reportsButton: 'Ver reportes',
 };
 
 export const SOCIAL_CLIENT_TEXTS = {
@@ -50,9 +48,7 @@ export const SOCIAL_CLIENT_TEXTS = {
     saved: 'Cambios registrados. El calendario muestra la solicitud actualizada.',
     back: 'Volver al calendario',
     locked: (status) => `Esta solicitud ${status ? `se encuentra en estado «${status}»` : 'ya no se encuentra «En proceso»'} y no admite modificaciones. Para solicitar un cambio, comuníquese con ${SOCIAL_MEDIA_OWNER}.`,
-    reports: 'Reportes de desempeño',
-    reportOwn: 'Ver reporte',
-    reportGroup: 'Reporte general',
+    reportsButton: 'Ver reportes',
   },
   'Peterson Solutions': {
     eyebrow: 'Tu calendario de publicaciones',
@@ -69,9 +65,7 @@ export const SOCIAL_CLIENT_TEXTS = {
     saved: '¡Listo! Guardamos tus cambios y ya los ves en el calendario.',
     back: 'Volver al calendario',
     locked: (status) => `Este pedido ${status ? `ya está «${status}»` : 'ya no está «En proceso»'}, así que no se puede modificar desde acá. Si necesitás un cambio, escribile a ${SOCIAL_MEDIA_OWNER} y lo vemos juntos.`,
-    reports: 'Tus reportes',
-    reportOwn: 'Ver tu reporte',
-    reportGroup: 'Reporte general',
+    reportsButton: 'Ver reportes',
   },
 };
 

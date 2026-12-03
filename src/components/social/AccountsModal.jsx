@@ -5,9 +5,9 @@
 // semi active / sin plan), desactivar y agregar cuentas. Columna «Link»:
 // copiar / abrir el link del cliente de cada cuenta (/?social=<token>,
 // calendario + pedido de posteo; una cuenta desactivada no lo abre).
-// Columna «Reportes» (dic 2026, migration 0083): cuántos links a reportes
-// tiene la cuenta; al cliquearla se despliega AccountReportsEditor para
-// cargar o cambiar el de la cuenta y el general de su grupo.
+// Columna «Reportes» (dic 2026, migration 0083): si la cuenta tiene link a
+// su reporte; al cliquearla se despliega AccountReportsEditor para cargarlo
+// o cambiarlo.
 //
 // Props:
 //   accounts, usingFallback
@@ -21,7 +21,7 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { ACCOUNT_GROUPS, ACCOUNT_PLANS } from '@/constants/socialPosts';
 import AccountLinkButtons from './AccountLinkButtons';
 import AccountReportsEditor from './AccountReportsEditor';
-import { accountReports } from '@/utils/socialClient';
+import { accountReportUrl } from '@/utils/socialClient';
 
 const sel = 'bg-white border border-slate-200 px-2 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-pink-300';
 
@@ -87,13 +87,13 @@ export default function AccountsModal({ accounts, usingFallback, onCreate, onUpd
                   <th className="text-left px-2 py-2">Plan</th>
                   <th className="text-center px-2 py-2">Activa</th>
                   <th className="text-left px-2 py-2" title="Link del cliente: calendario de la cuenta + pedido de posteo">Link</th>
-                  <th className="text-left px-2 py-2" title="Links a los reportes que ve el cliente en su link">Reportes</th>
+                  <th className="text-left px-2 py-2" title="Link al reporte que abre «Ver reportes» en el link del cliente">Reportes</th>
                   <th className="px-2 py-2" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {list.map((a) => {
-                  const nReports = accountReports(a).length;
+                  const hasReport = !!accountReportUrl(a);
                   const open = openReports === a.id;
                   return (
                   <Fragment key={a.id}>
@@ -127,10 +127,10 @@ export default function AccountsModal({ accounts, usingFallback, onCreate, onUpd
                       <button
                         onClick={() => setOpenReports(open ? null : a.id)}
                         disabled={usingFallback}
-                        className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider disabled:opacity-30 ${open ? 'bg-pink-600 text-white border-transparent' : nReports ? 'bg-white text-slate-700 border-slate-200 hover:bg-pink-50' : 'bg-white text-slate-400 border-dashed border-slate-300 hover:bg-pink-50'}`}
-                        title="Ver o cambiar los links a los reportes"
+                        className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider disabled:opacity-30 ${open ? 'bg-pink-600 text-white border-transparent' : hasReport ? 'bg-white text-slate-700 border-slate-200 hover:bg-pink-50' : 'bg-white text-slate-400 border-dashed border-slate-300 hover:bg-pink-50'}`}
+                        title="Ver o cambiar el link al reporte"
                       >
-                        <BarChart3 className="w-3 h-3" /> {nReports || 'Sin'}
+                        <BarChart3 className="w-3 h-3" /> {hasReport ? 'Cargado' : 'Sin'}
                       </button>
                     </td>
                     <td className="px-2 py-1.5 text-right">
@@ -140,7 +140,7 @@ export default function AccountsModal({ accounts, usingFallback, onCreate, onUpd
                   {open && (
                     <tr>
                       <td colSpan={7} className="px-4 pb-3">
-                        <AccountReportsEditor account={a} groupAccounts={list.filter((g) => g.group === a.group)} onUpdate={onUpdate} disabled={usingFallback} />
+                        <AccountReportsEditor account={a} onUpdate={onUpdate} disabled={usingFallback} />
                       </td>
                     </tr>
                   )}

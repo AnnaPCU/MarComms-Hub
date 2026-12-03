@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   socialAccountBrand, clientRequestTitle, clientRequestMissing, mediaProblems, safeFileName, mediaPath,
   clientRequestPayload, clientRequestsToNotice,
-  copyLength, copyTooLong, earliestClientPublishDate, isReportUrl, accountReports, canClientEdit, clientRequestForm, clientEditTitle, clientEditsToNotice,
+  copyLength, copyTooLong, earliestClientPublishDate, isReportUrl, accountReportUrl, canClientEdit, clientRequestForm, clientEditTitle, clientEditsToNotice,
 } from './socialClient';
 
 const OK = { requestedBy: 'Ana Pérez', networks: ['linkedin'], postType: 'webinar', publishDate: '2026-12-03', copy: 'Hola' };
@@ -148,16 +148,9 @@ describe('reportes de la cuenta', () => {
     expect(isReportUrl('/s/abc/')).toBe(false);
     expect(isReportUrl('')).toBe(false);
   });
-  it('el de la cuenta primero y el general del grupo después', () => {
-    const acc = { name: 'Peru', group: 'CU Latinoamérica', reportUrl: `${base}pe/`, groupReportUrl: `${base}cul/` };
-    expect(accountReports(acc)).toEqual([
-      { kind: 'own', url: `${base}pe/`, name: 'Peru' },
-      { kind: 'group', url: `${base}cul/`, name: 'CU Latinoamérica' },
-    ]);
-  });
-  it('sin reporte propio muestra solo el general; repetido o inválido no se muestra', () => {
-    expect(accountReports({ name: 'Academy', group: 'PS Global', groupReportUrl: `${base}ps/` }).map((r) => r.kind)).toEqual(['group']);
-    expect(accountReports({ reportUrl: `${base}x/`, groupReportUrl: `${base}x/` })).toHaveLength(1);
-    expect(accountReports({ reportUrl: 'no es un link' })).toEqual([]);
+  it('solo el reporte de la cuenta (el general del grupo no se muestra)', () => {
+    expect(accountReportUrl({ reportUrl: ` ${base}pe/ `, groupReportUrl: `${base}cul/` })).toBe(`${base}pe/`);
+    expect(accountReportUrl({ name: 'Academy', groupReportUrl: `${base}ps/` })).toBe('');
+    expect(accountReportUrl({ reportUrl: 'no es un link' })).toBe('');
   });
 });

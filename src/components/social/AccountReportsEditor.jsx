@@ -2,14 +2,13 @@
 // AccountReportsEditor — Links a los reportes de una cuenta (Social Media)
 // ════════════════════════════════════════════════════════════════════
 // Fila desplegable de «Cuentas y planes» (dic 2026, migration 0083): el
-// reporte de la cuenta y el reporte general de su grupo (sitio de
-// reportes, https://mar-comms-reports.vercel.app/s/…). Los dos se ven como
-// botones en el link del cliente. El reporte general se cambia a la vez en
-// todas las cuentas del grupo que tenían ese mismo link. Se guarda al salir del
-// campo; un link que no empieza con https:// se marca en rojo y no se guarda.
+// link al reporte de la cuenta en el sitio de reportes
+// (https://mar-comms-reports.vercel.app/s/…), que abre el botón «Ver
+// reportes» del link del cliente. Se guarda al salir del campo; un link que
+// no empieza con https:// se marca en rojo y no se guarda. (El reporte
+// general del grupo, group_report_url, se dejó de usar en dic 2026.)
 //
-// Props: account, groupAccounts (las del mismo grupo), onUpdate(id, patch),
-//   disabled
+// Props: account, onUpdate(id, patch), disabled
 // ════════════════════════════════════════════════════════════════════
 
 import React, { useState } from 'react';
@@ -49,24 +48,16 @@ function UrlField({ label, hint, value, onSave, disabled }) {
   );
 }
 
-export default function AccountReportsEditor({ account, groupAccounts = [], onUpdate, disabled }) {
-  // El general se cambia junto con las cuentas del grupo que comparten el mismo link
-  // (si esta cuenta no tenía, solo en ella: ej. TLR Peru está en CU Latinoamérica pero no usa su general)
-  const current = account.groupReportUrl || '';
-  const others = current ? groupAccounts.filter((g) => g.id !== account.id && (g.groupReportUrl || '') === current) : [];
-  const saveGroup = (url) => {
-    [account, ...others].forEach((g) => { if ((g.groupReportUrl || '') !== url) onUpdate(g.id, { groupReportUrl: url }); });
-  };
+export default function AccountReportsEditor({ account, onUpdate, disabled }) {
   return (
-    <div className="grid sm:grid-cols-2 gap-3 bg-pink-50/40 rounded-xl p-3">
-      <UrlField key={`own-${account.reportUrl}`} label={`Reporte de ${account.name}`} value={account.reportUrl} disabled={disabled} onSave={(url) => onUpdate(account.id, { reportUrl: url })} />
+    <div className="bg-pink-50/40 rounded-xl p-3">
       <UrlField
-        key={`group-${account.groupReportUrl}`}
-        label={`Reporte general · ${account.group}`}
-        hint={others.length ? `Se cambia en las ${others.length + 1} cuentas de ${account.group}.` : ''}
-        value={account.groupReportUrl}
+        key={`own-${account.reportUrl}`}
+        label={`Reporte de ${account.name}`}
+        hint="Es el que abre el botón «Ver reportes» del link del cliente."
+        value={account.reportUrl}
         disabled={disabled}
-        onSave={saveGroup}
+        onSave={(url) => onUpdate(account.id, { reportUrl: url })}
       />
     </div>
   );

@@ -10,9 +10,10 @@
 //     (ClientPostDetail), y si es un pedido «En proceso» se puede editar
 //     ahí mismo (el mismo formulario en modo edición, migration 0080).
 //     Los días mundiales no se muestran (a pedido de Delfi, nov 2026).
-//   - arriba a la derecha (dic 2026, migration 0083), los botones a los
-//     reportes del sitio de reportes: el de la cuenta y el general de su
-//     grupo (accountReports); se abren en otra pestaña.
+//   - arriba a la derecha (dic 2026, migration 0083), el botón grande «Ver
+//     reportes» al reporte de la cuenta (accountReportUrl), en otra pestaña;
+//     sin íconos ni nombre de la cuenta, y sin el reporte general del grupo
+//     (a pedido de Delfi). Si la cuenta no tiene reporte, no aparece.
 // No muestra la hoja de Posteos, los conteos del mes ni Herramientas.
 //
 // Lee con get_public_social_account (migration 0055): cuenta + posteos sin
@@ -23,13 +24,12 @@
 // ════════════════════════════════════════════════════════════════════
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { BarChart3, ExternalLink } from 'lucide-react';
 import { getPublicSocialAccount } from '@/services/socialPostsService';
 import { useTheme } from '@/hooks/useTheme';
 import { brandTheme } from '@/constants/brands';
 import { socialClientTexts } from '@/constants/socialClient';
 import { POST_STATUSES } from '@/constants/socialPosts';
-import { socialAccountBrand, accountReports } from '@/utils/socialClient';
+import { socialAccountBrand, accountReportUrl } from '@/utils/socialClient';
 import { todayIso as getTodayIso } from '@/utils/date';
 import WorldDaysCalendar from './WorldDaysCalendar';
 import ClientRequestForm from './ClientRequestForm';
@@ -106,7 +106,7 @@ export default function SocialPublicPage({ token }) {
   const texts = socialClientTexts(brand);
   const accent = { bg: c.primary, fg: c.onPrimary, text: c.link };
   const todayIso = getTodayIso();
-  const reports = accountReports(account);
+  const reportUrl = accountReportUrl(account);
   const calendarAccount = { id: account.id, name: account.name, group: account.group, active: true };
 
   const editing = editingId ? account.posts.find((p) => p.id === editingId) || null : null;
@@ -134,26 +134,16 @@ export default function SocialPublicPage({ token }) {
               <h1 className="text-2xl sm:text-3xl font-bold leading-tight mt-1" style={{ color: c.dark }}>{account.name}</h1>
               <p className="text-sm mt-1">{texts.intro}</p>
             </div>
-            {reports.length > 0 && (
-              <div className="shrink-0 md:text-right">
-                <p className="text-[10px] font-bold uppercase tracking-widest mb-1.5" style={{ color: c.label }}>{texts.reports}</p>
-                <div className="flex flex-wrap md:justify-end gap-2">
-                  {reports.map((r, i) => (
-                    <a
-                      key={r.kind}
-                      href={r.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider shadow-sm ${i === 0 ? '' : 'border bg-white hover:bg-slate-50'}`}
-                      style={i === 0 ? { background: c.primary, color: c.onPrimary } : { color: c.dark, borderColor: c.primary }}
-                    >
-                      <BarChart3 className="w-3.5 h-3.5" />
-                      {r.kind === 'own' ? `${texts.reportOwn} · ${r.name}` : `${texts.reportGroup} · ${r.name}`}
-                      <ExternalLink className="w-3 h-3 opacity-70" />
-                    </a>
-                  ))}
-                </div>
-              </div>
+            {reportUrl && (
+              <a
+                href={reportUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 self-start md:self-auto inline-flex items-center justify-center rounded-2xl px-8 py-3.5 text-sm font-bold uppercase tracking-widest shadow-sm hover:brightness-95 transition"
+                style={{ background: c.primary, color: c.onPrimary }}
+              >
+                {texts.reportsButton}
+              </a>
             )}
           </div>
         </header>

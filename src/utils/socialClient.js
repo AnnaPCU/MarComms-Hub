@@ -16,7 +16,7 @@
 //   clientRequestForm(post)    — valores del formulario para editar un pedido
 //   clientEditTitle(post, form) — título después de editar (respeta uno cambiado en el Hub)
 //   clientEditsToNotice        — pedidos que el cliente editó, para el aviso
-//   isReportUrl / accountReports — links a los reportes de la cuenta (migration 0083)
+//   isReportUrl / accountReportUrl — link al reporte de la cuenta (migration 0083)
 // ════════════════════════════════════════════════════════════════════
 
 import {
@@ -143,13 +143,10 @@ export const clientEditsToNotice = (posts = [], now = new Date()) => {
 // Reportes (dic 2026, migration 0083): solo links https completos
 export const isReportUrl = (url) => /^https:\/\/[^\s/]+\.[^\s/]+\/\S*$/.test(String(url || '').trim());
 
-// Botones de reporte de una cuenta: primero el suyo, después el general del
-// grupo (si es otro link). Lo inválido o vacío no se muestra.
-export const accountReports = (account = {}) => {
-  const out = [];
-  const own = String(account.reportUrl || '').trim();
-  const group = String(account.groupReportUrl || '').trim();
-  if (isReportUrl(own)) out.push({ kind: 'own', url: own, name: account.name || '' });
-  if (isReportUrl(group) && group !== own) out.push({ kind: 'group', url: group, name: account.group || '' });
-  return out;
+// Link al reporte de la cuenta para el botón «Ver reportes» del link del
+// cliente; '' si no tiene o no es un link https válido. El reporte general
+// del grupo (group_report_url) ya no se muestra (dic 2026, a pedido de Delfi).
+export const accountReportUrl = (account = {}) => {
+  const url = String(account.reportUrl || '').trim();
+  return isReportUrl(url) ? url : '';
 };
